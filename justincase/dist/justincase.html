@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just In Case</title>
+<meta name="description" content="A private, offline, encrypted binder of everything your people would need if something happened to you.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 8.500-8 10-4.500-1.500-8-5-8-10V9z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f2ea;--card:#fffdf8;--ink:#22302f;--muted:#66736e;--line:#e3dccd;--accent:#1f6f5c;--accent-ink:#fff;
+  --accent-soft:#e3efe9;--warm:#b4472f;--warm-soft:#f8e7e1;--gold:#b98a2e;--shadow:0 1px 2px rgba(34,48,47,.06),0 8px 24px rgba(34,48,47,.06);
+  --serif:Georgia,'Iowan Old Style','Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#12181a;--card:#1a2224;--ink:#e7eeeb;--muted:#93a29c;--line:#2b3739;--accent:#63c7a8;--accent-ink:#062319;
+  --accent-soft:#1c2d29;--warm:#f0876c;--warm-soft:#33211d;--gold:#e0b85a;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);}}
+:root[data-theme=dark]{--bg:#12181a;--card:#1a2224;--ink:#e7eeeb;--muted:#93a29c;--line:#2b3739;--accent:#63c7a8;--accent-ink:#062319;
+  --accent-soft:#1c2d29;--warm:#f0876c;--warm-soft:#33211d;--gold:#e0b85a;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0 0 .4em}
+h1{font-size:2.1rem}h2{font-size:1.5rem}h3{font-size:1.15rem}
+p{margin:0 0 1em}a{color:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:.875rem}.mono{font-family:var(--mono)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+
+/* header */
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.brand{font-family:var(--serif);font-size:1.25rem;font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-style:normal;font-size:1rem}
+.top nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.top nav a{padding:8px 12px;border-radius:999px;color:var(--muted);text-decoration:none;font-weight:500}
+.top nav a:hover{background:var(--accent-soft);color:var(--ink)}
+.top nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#savestate{font-size:.8rem;color:var(--muted);min-width:9ch;text-align:right}
+
+/* buttons & inputs */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink);transition:transform .05s,background .15s}
+.btn:hover{background:var(--accent-soft)}.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--warm);border-color:var(--warm)}.btn.danger.armed{background:var(--warm);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 12px;font-size:.875rem}
+label.f{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin:0 0 12px}
+label.f>span{display:block;margin-bottom:4px}
+input[type=text],input[type=password],input[type=tel],input[type=number],input[type=email],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.secret{display:flex;gap:6px}.secret input{font-family:var(--mono)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;color:var(--ink);cursor:pointer}
+.chk input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+main{padding:40px 0 80px}
+.pagehead{margin-bottom:22px}
+.pagehead p{color:var(--muted);max-width:60ch}
+.tile{display:flex;gap:14px;align-items:center;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .1s}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tile .ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:1.3rem}
+.tile.done .ic{background:var(--accent);color:var(--accent-ink)}
+.tile b{display:block;font-weight:600}.tile span{font-size:.85rem;color:var(--muted)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:700}
+.pill.warm{background:var(--warm-soft);color:var(--warm)}
+
+/* hero / welcome */
+.hero{display:grid;gap:36px;grid-template-columns:1.15fr 1fr;align-items:center;padding:48px 0 24px}
+.hero h1{font-size:clamp(2.2rem,5vw,3.4rem);letter-spacing:-.02em}
+.hero .lede{font-size:1.2rem;color:var(--muted);max-width:34em}
+.pts{list-style:none;padding:0;margin:22px 0;display:grid;gap:10px}
+.pts li{display:flex;gap:10px}.pts li:before{content:'✓';color:var(--accent);font-weight:800}
+.pass{font:600 1.15rem/1.6 var(--mono);padding:16px;border:2px dashed var(--accent);border-radius:12px;background:var(--accent-soft);overflow-wrap:normal;text-align:center;user-select:all}
+.meter{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.meter>i{display:block;height:100%;background:var(--accent)}
+.alert{padding:12px 16px;border-radius:12px;background:var(--warm-soft);color:var(--warm);font-weight:500;margin:0 0 14px}
+.note{padding:12px 16px;border-radius:12px;background:var(--accent-soft);margin:0 0 14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:24px}}
+
+/* dashboard */
+.dash{display:grid;gap:18px;grid-template-columns:auto 1fr;align-items:center}
+.ring{position:relative;width:132px;height:132px}
+.ring svg{transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-family:var(--serif);font-size:2rem;font-weight:700;line-height:1}
+.ring .n small{display:block;font:500 .7rem var(--sans);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+.ring circle{fill:none;stroke-width:10}.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.next{margin-top:14px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin:30px 0 12px}
+@media(max-width:560px){.dash{grid-template-columns:1fr;justify-items:center;text-align:center}}
+
+/* entries */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{border:1px dashed var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:.875rem}
+.chip:hover{background:var(--accent-soft)}.chip:before{content:'+ '}
+.entry{margin-bottom:14px;padding:18px}
+.entry .eh{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.entry .title{font:600 1.1rem var(--serif);border:0;border-bottom:2px solid var(--line);border-radius:0;background:transparent;padding:6px 2px}
+.entry .title:focus{box-shadow:none;border-bottom-color:var(--accent)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.fields .wide{grid-column:1/-1}
+@media(max-width:640px){.fields{grid-template-columns:1fr}}
+.empty{text-align:center;padding:34px;color:var(--muted);border:2px dashed var(--line);border-radius:var(--r);margin-bottom:14px}
+
+/* share cards */
+.share{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin:16px 0}
+.sc{border:2px solid var(--ink);border-radius:12px;padding:16px;background:var(--card);break-inside:avoid}
+.sc .code{font:600 .95rem/1.5 var(--mono);word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;margin:8px 0;user-select:all}
+.sc h4{margin:0;font-family:var(--serif);font-size:1.05rem}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:640px){.split{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stack>*+*{margin-top:14px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.sr{position:absolute;left:-9999px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);z-index:30;font-weight:600}
+
+/* binder (screen preview + print) */
+.paper{background:#fff;color:#1c1c1c;font-family:var(--serif);padding:48px 56px;border-radius:6px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.paper h1,.paper h2,.paper h3{font-family:var(--serif);color:#111}
+.paper .pg{margin-bottom:56px;padding-bottom:40px;border-bottom:1px dashed #ccc}
+.paper .pg:last-child{border-bottom:0}
+.paper .cover{text-align:center;padding:40px 0}
+.paper .cover h1{font-size:2.6rem;letter-spacing:-.01em}
+.paper .box{border:2px solid #111;border-radius:8px;padding:14px 18px;margin:18px 0}
+.paper .box h3{margin:0 0 8px}
+.paper table{border-collapse:collapse;width:100%}.paper td{padding:4px 0;vertical-align:top}
+.paper .ent{margin:0 0 18px;break-inside:avoid}
+.paper .ent h3{font-size:1.1rem;border-bottom:1px solid #999;padding-bottom:2px}
+.paper dl{display:grid;grid-template-columns:11em 1fr;gap:3px 14px;margin:6px 0 0}.paper dt{color:#555;font-size:.9rem}.paper dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.paper .hid{color:#888;font-style:italic}
+.paper .toc a{color:inherit;text-decoration:none}
+.paper .wallet{width:3.375in;height:2.125in;border:1.5px solid #111;border-radius:10px;padding:10px 12px;font:12px/1.35 var(--sans);margin:10px 0}
+.paper .wallet b{font-size:13px}
+.paper .foot{color:#777;font-size:.8rem;text-align:center;margin-top:30px}
+@media(max-width:700px){.paper{padding:26px 20px}.paper dl{grid-template-columns:1fr}}
+#print-root{display:none}
+@page{margin:.7in}
+@media print{
+  html,body{background:#fff!important}
+  #app,.toast{display:none!important}
+  #print-root{display:block!important}
+  #print-root .paper{box-shadow:none;border:0;padding:0;border-radius:0}
+  #print-root .pg{break-after:page;border:0;margin:0;padding:0}
+  #print-root .pg:last-child{break-after:auto}
+  .sc{border-color:#000}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print-root"></div>
+<script id="sealed-data" type="application/json">null</script>
+<script>
+/* Just In Case — crypto + secret sharing. No dependencies. Works in browsers and Node 20+. */
+const JICrypto = (() => {
+  'use strict';
+  const C = globalThis.crypto;
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const ITER_DEFAULT = 600000; // OWASP 2023 guidance for PBKDF2-HMAC-SHA256
+
+  // ---------- encoding helpers ----------
+  const b64 = (buf) => {
+    const u = new Uint8Array(buf);
+    let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const b32enc = (bytes) => {
+    let bits = 0, val = 0, out = '';
+    for (const b of bytes) {
+      val = (val << 8) | b; bits += 8;
+      while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+    }
+    if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+    return out;
+  };
+  const b32dec = (str) => {
+    let bits = 0, val = 0; const out = [];
+    for (const ch of str) {
+      const i = B32.indexOf(ch);
+      if (i < 0) throw new Error('BAD_SHARE');
+      val = (val << 5) | i; bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return Uint8Array.from(out);
+  };
+
+  // ---------- secure random ----------
+  const randInt = (n) => { // unbiased integer in [0, n)
+    const lim = Math.floor(0x100000000 / n) * n;
+    const a = new Uint32Array(1);
+    do { C.getRandomValues(a); } while (a[0] >= lim);
+    return a[0] % n;
+  };
+
+  // ---------- passphrases ----------
+  const CONS = 'bdfghjklmnprstvz', VOW = 'aeiou';
+  const WORD_BITS = Math.log2(CONS.length ** 3 * VOW.length ** 2); // CVCVC
+  const generatePassphrase = (words = 5) => {
+    const out = [];
+    for (let w = 0; w < words; w++) {
+      let s = '';
+      for (let i = 0; i < 5; i++) s += i % 2 ? VOW[randInt(5)] : CONS[randInt(CONS.length)];
+      out.push(s);
+    }
+    return out.join('-');
+  };
+  const generatedBits = (words = 5) => Math.round(words * WORD_BITS);
+  // Deliberately conservative estimate for user-chosen passphrases.
+  const estimateBits = (p) => {
+    if (!p) return 0;
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26;
+    if (/[A-Z]/.test(p)) pool += 26;
+    if (/\d/.test(p)) pool += 10;
+    if (/[^A-Za-z0-9]/.test(p)) pool += 20;
+    const uniq = new Set(p.toLowerCase()).size;
+    let bits = Math.min(p.length, uniq * 2) * Math.log2(pool || 1) * 0.8;
+    if (/^(password|qwerty|letmein|123456|iloveyou)/i.test(p)) bits = Math.min(bits, 12);
+    if (/(.)\1{3,}/.test(p)) bits *= 0.6;
+    return Math.round(bits);
+  };
+
+  // ---------- vault encryption (PBKDF2 -> AES-256-GCM) ----------
+  const norm = (p) => enc.encode(String(p).normalize('NFKC'));
+  const deriveKey = async (pass, salt, iter) => {
+    const base = await C.subtle.importKey('raw', norm(pass), 'PBKDF2', false, ['deriveKey']);
+    return C.subtle.deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  };
+  const aad = (iter) => enc.encode(`justincase|1|${iter}`);
+
+  const newSession = async (pass, iter = ITER_DEFAULT) => {
+    const salt = C.getRandomValues(new Uint8Array(16));
+    return { salt, iter, key: await deriveKey(pass, salt, iter) };
+  };
+  const seal = async (session, data, label = '') => {
+    const iv = C.getRandomValues(new Uint8Array(12));
+    const ct = await C.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(session.iter) },
+      session.key, enc.encode(JSON.stringify(data)));
+    return { app: 'justincase', v: 1, kdf: 'PBKDF2-SHA256', iter: session.iter, salt: b64(session.salt),
+      alg: 'AES-256-GCM', iv: b64(iv), ct: b64(ct), label };
+  };
+  const open = async (env, pass) => {
+    if (!env || env.app !== 'justincase' || env.v !== 1) throw new Error('NOT_A_BINDER');
+    const salt = unb64(env.salt);
+    const key = await deriveKey(pass, salt, env.iter);
+    try {
+      const pt = await C.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv), additionalData: aad(env.iter) },
+        key, unb64(env.ct));
+      return { session: { salt, iter: env.iter, key }, data: JSON.parse(dec.decode(pt)) };
+    } catch { throw new Error('BAD_PASSPHRASE'); }
+  };
+
+  // ---------- Shamir secret sharing over GF(256) (AES field, poly 0x11b) ----------
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (() => {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x ^= ((x << 1) ^ (x & 0x80 ? 0x1b : 0)) & 0xff; // multiply by generator 3
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  })();
+  const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+  const div = (a, b) => { if (!b) throw new Error('DIV0'); return a ? EXP[(LOG[a] - LOG[b] + 255) % 255] : 0; };
+
+  const crc16 = (bytes) => {
+    let crc = 0xffff;
+    for (const b of bytes) {
+      crc ^= b << 8;
+      for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+    return crc;
+  };
+
+  /** Split a UTF-8 string into n shares, any k of which reconstruct it. */
+  const splitSecret = (secret, n, k) => {
+    if (!(k >= 2 && n >= k && n <= 15)) throw new Error('BAD_PARAMS');
+    const s = enc.encode(secret);
+    const shares = Array.from({ length: n }, (_, i) => [i + 1]);
+    for (const byte of s) {
+      const coef = [byte, ...C.getRandomValues(new Uint8Array(k - 1))];
+      for (let i = 0; i < n; i++) {
+        const x = i + 1; let y = 0;
+        for (let d = coef.length - 1; d >= 0; d--) y = mul(y, x) ^ coef[d]; // Horner
+        shares[i].push(y);
+      }
+    }
+    return shares.map((body) => {
+      const c = crc16(body);
+      const full = Uint8Array.from([...body, c >> 8, c & 255]);
+      const txt = b32enc(full).match(/.{1,5}/g).join('-');
+      return `JIC1-${k.toString(16).toUpperCase()}-${txt}`;
+    });
+  };
+
+  const parseShare = (str) => {
+    const parts = String(str).trim().toUpperCase().replace(/\s+/g, '').split('-');
+    if (parts[0] !== 'JIC1' || !/^[2-9A-F]$/.test(parts[1] || '') || parts.length < 3) throw new Error('BAD_SHARE');
+    const bytes = b32dec(parts.slice(2).join(''));
+    const body = bytes.subarray(0, bytes.length - 2);
+    if (body.length < 2 || crc16(body) !== ((bytes[bytes.length - 2] << 8) | bytes[bytes.length - 1])) throw new Error('BAD_SHARE');
+    return { k: parseInt(parts[1], 16), x: body[0], y: body.subarray(1) };
+  };
+
+  /** Reconstruct the secret string from >= k share strings. Wrong/insufficient shares yield junk; verify by decrypting. */
+  const combineShares = (list) => {
+    const sh = list.map(parseShare);
+    if (!sh.length) throw new Error('NEED_MORE');
+    const k = sh[0].k, len = sh[0].y.length;
+    if (sh.some((s) => s.k !== k || s.y.length !== len)) throw new Error('MISMATCH');
+    if (new Set(sh.map((s) => s.x)).size !== sh.length) throw new Error('DUPLICATE');
+    if (sh.length < k) { const e = new Error('NEED_MORE'); e.need = k; e.have = sh.length; throw e; }
+    const use = sh.slice(0, k);
+    const out = new Uint8Array(len);
+    for (let j = 0; j < len; j++) {
+      let acc = 0;
+      for (let i = 0; i < k; i++) {
+        let num = 1, den = 1;
+        for (let m = 0; m < k; m++) if (m !== i) { num = mul(num, use[m].x); den = mul(den, use[m].x ^ use[i].x); }
+        acc ^= mul(use[i].y[j], div(num, den));
+      }
+      out[j] = acc;
+    }
+    return dec.decode(out);
+  };
+
+  return { ITER_DEFAULT, newSession, seal, open, generatePassphrase, generatedBits, estimateBits,
+    splitSecret, combineShares, parseShare, b64, unb64, randInt };
+})();
+
+
+/* Just In Case — sections, guided prompts, readiness scoring. */
+const JICModel = (() => {
+  'use strict';
+  const T = (k, label, type = 'text', ph = '') => ({ k, label, type, ph });
+
+  const SECTIONS = [
+    { id: 'people', icon: '☎', title: 'People to call first', weight: 14, noun: 'person',
+      blurb: 'The humans who need to know, and who will know what to do. Put the most important first.',
+      quick: ['Closest family member', 'Best friend', 'Employer / HR contact', 'Attorney', 'Financial advisor', 'Neighbor with a spare key', 'Clergy / community leader'],
+      fields: [T('relation', 'Relationship'), T('phone', 'Phone', 'tel'), T('email', 'Email'),
+        T('notes', 'What they should know or do', 'area', 'e.g. Knows where the spare key is. Please call my sister next.')] },
+    { id: 'health', icon: '✚', title: 'Health & medical', weight: 10, noun: 'item',
+      blurb: 'What a paramedic, doctor, or caregiver needs when you cannot speak for yourself.',
+      quick: ['Medications & allergies', 'Primary doctor', 'Health insurance card', 'Advance directive / living will', 'Organ donor preference', 'Chronic conditions'],
+      fields: [T('provider', 'Doctor / plan / detail'), T('phone', 'Phone', 'tel'), T('ident', 'Member or policy ID', 'secret'),
+        T('notes', 'Details', 'area', 'Dosages, allergies, where the paperwork is…')] },
+    { id: 'money', icon: '¤', title: 'Money & accounts', weight: 14, noun: 'account',
+      blurb: 'Where the money is. You do not need passwords here, only enough for someone to find and claim things.',
+      quick: ['Checking account', 'Savings account', 'Credit card', 'Retirement account (401k / IRA)', 'Brokerage account', 'Mortgage / loan', 'Cryptocurrency', 'Cash or safe'],
+      fields: [T('institution', 'Institution'), T('number', 'Account number (optional)', 'secret'),
+        T('where', 'Where statements or logins are kept'), T('notes', 'Notes', 'area', 'Beneficiary, joint owner, quirks…')] },
+    { id: 'insurance', icon: '☂', title: 'Insurance & benefits', weight: 10, noun: 'policy',
+      blurb: 'Policies that pay out, and benefits your people may be entitled to.',
+      quick: ['Life insurance', 'Home / renters insurance', 'Auto insurance', 'Disability insurance', 'Employer benefits', 'Pension / Social Security'],
+      fields: [T('company', 'Company'), T('policy', 'Policy number', 'secret'), T('phone', 'Agent / claims phone', 'tel'),
+        T('notes', 'Coverage and how to claim', 'area')] },
+    { id: 'home', icon: '⌂', title: 'Home & bills', weight: 9, noun: 'bill',
+      blurb: 'The recurring things that keep the lights on. What is on autopay, and what is not.',
+      quick: ['Rent / mortgage', 'Electric', 'Water / sewer', 'Internet & phone', 'Property tax', 'Streaming & subscriptions', 'Car payment'],
+      fields: [T('payee', 'Payee'), T('amount', 'Approx. amount & due date'), T('autopay', 'Paid automatically from'),
+        T('notes', 'Notes', 'area', 'Account number, how to stop it, who to call…')] },
+    { id: 'digital', icon: '⌨', title: 'Digital life', weight: 12, noun: 'account',
+      blurb: 'Email, phones, cloud, and the two-factor codes that guard them. This is what usually gets people stuck.',
+      quick: ['Password manager', 'Primary email', 'Phone unlock', 'Cloud photos & files', 'Social media', 'Authenticator app / 2FA', 'Domain or website', 'Cryptocurrency wallet'],
+      fields: [T('service', 'Service'), T('username', 'Username or email'), T('secret', 'Password or recovery code (optional)', 'secret'),
+        T('notes', '2FA, recovery email, what to do with it', 'area', 'e.g. Memorialize on Facebook; archive photos to a drive.')] },
+    { id: 'legal', icon: '⚖', title: 'Legal & documents', weight: 12, noun: 'document',
+      blurb: 'The originals, and exactly where to find them.',
+      quick: ['Will', 'Power of attorney', 'Healthcare proxy', 'Trust', 'Birth / marriage certificates', 'Passport', 'Safe deposit box', 'Vehicle titles', 'Deed to property'],
+      fields: [T('what', 'Document'), T('location', 'Where the original is'), T('contact', 'Attorney or executor'),
+        T('notes', 'Notes', 'area', 'Where the key is, combination hints, copies held by…')] },
+    { id: 'dependents', icon: '❤', title: 'Dependents & pets', weight: 7, noun: 'dependent',
+      blurb: 'Anyone or anything that relies on you day to day.',
+      quick: ['Pet', 'Child or dependent', 'Aging parent', 'Plants, livestock, or a business'],
+      fields: [T('name', 'Name'), T('contact', 'Who should step in'), T('vet', 'Vet, school, or care provider'),
+        T('notes', 'Care instructions', 'area', 'Feeding, meds, routines, what they are afraid of…')] },
+    { id: 'wishes', icon: '✎', title: 'Wishes', weight: 6, noun: 'wish',
+      blurb: 'What you would want, so no one has to guess while grieving.',
+      quick: ['Funeral or memorial', 'Burial or cremation', 'Sentimental items: who gets what', 'Charities I care about', 'Things I want people to know'],
+      fields: [T('summary', 'In a sentence'), T('notes', 'In detail', 'area')] },
+    { id: 'letters', icon: '✉', title: 'Letters', weight: 6, noun: 'letter',
+      blurb: 'Optional, and often the part people treasure most.',
+      quick: ['To my partner', 'To my children', 'To a close friend', 'To whoever opens this'],
+      fields: [T('to', 'To'), T('message', 'Message', 'area')] },
+  ];
+
+  const ACTIONS = [
+    { id: 'sealed', weight: 10, title: 'Make a sealed copy', why: 'A single file that opens with no internet, no account, decades from now.', go: '#/settings' },
+    { id: 'split', weight: 10, title: 'Share the key', why: 'Split the passphrase so a few trusted people together can open it, and none alone.', go: '#/share' },
+  ];
+  const SECTION_TOTAL = SECTIONS.reduce((a, s) => a + s.weight, 0);
+  const scale = 80 / SECTION_TOTAL;
+
+  const emptyVault = (owner = '') => ({
+    v: 1, owner, created: Date.now(), updated: Date.now(), reviewed: Date.now(),
+    sections: Object.fromEntries(SECTIONS.map((s) => [s.id, []])), na: {}, flags: {},
+  });
+
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const newEntry = (title = '') => ({ id: uid(), title, f: {}, at: Date.now() });
+
+  const filled = (e) => !!(e.title.trim() || Object.values(e.f).some((v) => String(v).trim()));
+  const sectionDone = (v, s) => !!v.na[s.id] || v.sections[s.id].some(filled);
+
+  /** 0..100 readiness. Sections carry 80 points, the two "close the loop" actions 10 each. */
+  const readiness = (v) => {
+    let pts = 0;
+    for (const s of SECTIONS) if (sectionDone(v, s)) pts += s.weight * scale;
+    for (const a of ACTIONS) if (v.flags[a.id]) pts += a.weight;
+    return Math.min(100, Math.round(pts));
+  };
+
+  /** Highest-value thing left to do. */
+  const nextStep = (v) => {
+    const open = SECTIONS.filter((s) => !sectionDone(v, s)).sort((a, b) => b.weight - a.weight);
+    if (open.length) return { kind: 'section', section: open[0] };
+    const act = ACTIONS.find((a) => !v.flags[a.id]);
+    if (act) return { kind: 'action', action: act };
+    return null;
+  };
+
+  const daysSince = (t, now = Date.now()) => Math.floor((now - t) / 86400000);
+
+  return { SECTIONS, ACTIONS, emptyVault, newEntry, filled, sectionDone, readiness, nextStep, daysSince, uid };
+})();
+
+
+/* Just In Case — application. Vanilla JS, no network access (enforced by CSP). */
+(() => {
+'use strict';
+const X = JICrypto, M = JICModel;
+// Captured before anything renders: this is the pristine source we re-embed into a "sealed copy".
+const PRISTINE = '<!doctype html>\n' + document.documentElement.outerHTML;
+const SEAL_OPEN = '<script id="sealed' + '-data" type="application/json">';
+const SEAL_CLOSE = '</scr' + 'ipt>';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+const LS = 'justincase.vault.v1';
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } },
+  set(env) { try { localStorage.setItem(LS, JSON.stringify(env)); return true; } catch { return false; } },
+  del() { try { localStorage.removeItem(LS); } catch { /* ignore */ } },
+};
+
+const sealedEnv = (() => { try { return JSON.parse($('#sealed-data').textContent); } catch { return null; } })();
+const S = { mode: sealedEnv ? 'sealed' : 'local', vault: null, session: null, env: null, lastShares: null, includeSecrets: false, focusNew: false };
+let saveTimer = null, idleTimer = null;
+
+// ---------------------------------------------------------------- utilities
+function toast(msg) {
+  $('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const setSave = (t) => { const el = $('#savestate'); if (el) el.textContent = t; };
+async function copy(text, ok = 'Copied') { try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast('Select the text and copy it manually'); } }
+
+// ---------------------------------------------------------------- persistence
+function queueSave() {
+  if (S.mode === 'sealed' || !S.vault) return;
+  setSave('Saving…'); clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+async function saveNow() {
+  clearTimeout(saveTimer);
+  if (S.mode === 'sealed' || !S.vault || !S.session) return;
+  S.vault.updated = Date.now();
+  S.env = await X.seal(S.session, S.vault, S.vault.label || '');
+  setSave(store.set(S.env) ? 'Saved · encrypted' : 'Could not save!');
+}
+function touchIdle() {
+  clearTimeout(idleTimer);
+  if (!S.vault) return;
+  const mins = S.vault.prefs?.autolock ?? 10;
+  if (mins > 0) idleTimer = setTimeout(lock, mins * 60000);
+}
+['pointerdown', 'keydown'].forEach((e) => addEventListener(e, touchIdle, { passive: true }));
+
+async function lock() {
+  await saveNow();
+  S.vault = null; S.session = null; S.lastShares = null; S.includeSecrets = false; S.env = null;
+  clearTimeout(idleTimer); location.hash = '';
+  boot();
+}
+
+// ---------------------------------------------------------------- boot / auth screens
+function boot() {
+  const env = S.mode === 'sealed' ? sealedEnv : store.get();
+  if (env) return renderUnlock(env);
+  renderWelcome();
+}
+
+function shell(inner) { $('#app').innerHTML = inner; }
+
+function renderWelcome() {
+  let words = 5, pass = X.generatePassphrase(words), own = false;
+  shell(`<div class="wrap"><section class="hero">
+    <div>
+      <p class="pill">Private · offline · free</p>
+      <h1>Make it easy for the people who love you.</h1>
+      <p class="lede">One encrypted binder with everything your family would scramble to find: accounts, contacts, documents, wishes. It never leaves this device.</p>
+      <ul class="pts">
+        <li>Guided sections, so you know what to write down</li>
+        <li>Split the key among trusted people. No single one can open it alone</li>
+        <li>Print it, or seal it into one file that opens in any browser, in 20 years, offline</li>
+      </ul>
+    </div>
+    <form class="card" id="create" autocomplete="off">
+      <h2>Create your binder</h2>
+      <label class="f"><span>Your name</span><input type="text" id="c-name" required placeholder="e.g. Ada Rivera"></label>
+      <div id="passbox"></div>
+      <label class="chk" style="margin:14px 0"><input type="checkbox" id="c-ack"> <span>I have written this passphrase down. I understand it cannot be recovered, by anyone, if lost.</span></label>
+      <button class="btn primary" id="c-go" disabled style="width:100%;justify-content:center">Create binder</button>
+      <p class="small muted" style="margin:12px 0 0"><a href="#" id="c-open">Have a backup or sealed file? Open it</a> · Your data stays in this browser, encrypted.</p>
+    </form></section></div>`);
+  const paint = () => {
+    const bits = own ? X.estimateBits(pass) : X.generatedBits(words);
+    $('#passbox').innerHTML = own
+      ? `<label class="f"><span>Your passphrase (use a long one)</span><input type="password" id="c-pass" value="${esc(pass)}"></label>
+         <div class="meter"><i style="width:${Math.min(100, bits)}%"></i></div><p class="small muted">≈ ${bits} bits (rough). 60+ recommended. <a href="#" id="c-gen">Use a generated one instead</a></p>`
+      : `<label class="f"><span>Your passphrase, generated here, on your device</span></label>
+         <div class="pass" id="c-pass-show">${esc(pass).replace(/-/g, "-<wbr>")}</div>
+         <div class="meter"><i style="width:${Math.min(100, bits)}%"></i></div>
+         <p class="small muted">${bits} bits of entropy, strong enough for decades. <a href="#" id="c-regen">Another</a> · <a href="#" id="c-copy">Copy</a> · <a href="#" id="c-own">Use my own</a></p>`;
+    $('#c-pass')?.addEventListener('input', (e) => { pass = e.target.value; paint2(); });
+    $('#c-regen')?.addEventListener('click', (e) => { e.preventDefault(); pass = X.generatePassphrase(words); paint(); });
+    $('#c-copy')?.addEventListener('click', (e) => { e.preventDefault(); copy(pass, 'Passphrase copied. Store it safely'); });
+    $('#c-own')?.addEventListener('click', (e) => { e.preventDefault(); own = true; pass = ''; paint(); $('#c-pass').focus(); });
+    $('#c-gen')?.addEventListener('click', (e) => { e.preventDefault(); own = false; pass = X.generatePassphrase(words); paint(); });
+    paint2();
+  };
+  const paint2 = () => {
+    const ok = $('#c-ack').checked && (!own || X.estimateBits(pass) >= 40);
+    $('#c-go').disabled = !ok;
+    if (own) { const bits = X.estimateBits(pass); const m = $('.meter i'); if (m) m.style.width = Math.min(100, bits) + '%'; }
+  };
+  paint();
+  $('#c-ack').addEventListener('change', paint2);
+  $('#c-open').addEventListener('click', (e) => { e.preventDefault(); openImportDialog(); });
+  $('#create').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = $('#c-go'); btn.disabled = true; btn.textContent = 'Deriving key…';
+    S.vault = M.emptyVault($('#c-name').value.trim());
+    S.session = await X.newSession(pass);
+    await saveNow(); touchIdle(); location.hash = '#/'; renderApp();
+    toast('Your binder is created and encrypted');
+  });
+}
+
+function renderUnlock(env, err = '') {
+  const sealed = S.mode === 'sealed';
+  shell(`<div class="wrap" style="max-width:520px"><section style="padding:70px 0">
+    <form class="card stack" id="unlock" autocomplete="off">
+      <div><p class="pill">${sealed ? 'Sealed copy · read-only' : 'Locked'}</p>
+      <h1 style="font-size:1.8rem;margin-top:10px">${env.label ? esc(env.label) : 'A Just In Case binder'}</h1>
+      <p class="muted">${sealed ? 'Someone left this for you. Everything inside is encrypted; it opens with their passphrase, or with key shares from their trusted people.' : 'Enter your passphrase to open your binder.'}</p></div>
+      <div id="u-pass-wrap"><label class="f"><span>Passphrase</span><input type="password" id="u-pass" autofocus autocomplete="current-password"></label></div>
+      <div id="u-shares-wrap" hidden><label class="f"><span>Key shares, one per line (starts with JIC1-)</span><textarea id="u-shares" class="mono" placeholder="JIC1-2-…"></textarea></label></div>
+      <p class="alert" id="u-err" role="alert" ${err ? '' : 'hidden'}>${esc(err)}</p>
+      <button class="btn primary" id="u-go" style="width:100%;justify-content:center">Unlock</button>
+      <p class="small muted" style="margin:0"><a href="#" id="u-toggle">Use key shares instead</a>${sealed ? ' · <a href="#" id="u-help">What is this?</a>' : ' · <a href="#" id="u-import">Import a backup</a>'}</p>
+      <p class="small muted" id="u-help-text" hidden>Just In Case is a private, offline app. This file contains an encrypted binder and the software to read it. Nothing is sent anywhere. If you have several shares from the owner's trusted people, choose “Use key shares instead”.</p>
+    </form></section></div>`);
+  let useShares = false;
+  $('#u-toggle').addEventListener('click', (e) => {
+    e.preventDefault(); useShares = !useShares;
+    $('#u-pass-wrap').hidden = useShares; $('#u-shares-wrap').hidden = !useShares;
+    e.target.textContent = useShares ? 'Use passphrase instead' : 'Use key shares instead';
+    (useShares ? $('#u-shares') : $('#u-pass')).focus();
+  });
+  $('#u-help')?.addEventListener('click', (e) => { e.preventDefault(); $('#u-help-text').hidden = false; });
+  $('#u-import')?.addEventListener('click', (e) => { e.preventDefault(); openImportDialog(); });
+  $('#unlock').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = $('#u-go'); btn.disabled = true; btn.textContent = 'Unlocking…';
+    try {
+      const pass = useShares ? X.combineShares($('#u-shares').value.split(/\n+/).map((s) => s.trim()).filter(Boolean)) : $('#u-pass').value;
+      const { session, data } = await X.open(env, pass);
+      S.vault = data; S.session = session; S.env = env;
+      S.vault.prefs ||= {}; touchIdle();
+      if (S.pendingImport) { store.set(env); S.pendingImport = null; }
+      location.hash = sealed ? '#/binder' : '#/'; renderApp();
+    } catch (ex) {
+      const m = { BAD_PASSPHRASE: useShares ? 'Those shares do not open this binder. Check that you have enough of them, from the same set.' : 'That passphrase does not open this binder.',
+        NEED_MORE: `You need ${ex.need || 'more'} shares; you entered ${ex.have ?? 0}.`, BAD_SHARE: 'One of the shares has a typo. Check it character by character.',
+        DUPLICATE: 'The same share was entered twice.', MISMATCH: 'These shares are from different sets.' }[ex.message] || 'Could not unlock.';
+      renderUnlock(env, m); $('#u-pass')?.focus();
+    }
+  });
+}
+
+function openImportDialog() {
+  const inp = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,.html,application/json,text/html' });
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const text = await f.text();
+    let env;
+    try {
+      if (/^\s*</.test(text)) { const i = text.indexOf(SEAL_OPEN); env = JSON.parse(text.slice(i + SEAL_OPEN.length, text.indexOf(SEAL_CLOSE, i))); }
+      else env = JSON.parse(text);
+      if (env?.app !== 'justincase') throw 0;
+    } catch { return toast('That is not a Just In Case file'); }
+    S.mode = 'local'; S.pendingImport = env; renderUnlock(env);
+  };
+  inp.click();
+}
+
+// ---------------------------------------------------------------- app shell & routing
+const NAV = [['#/', 'Dashboard'], ['#/binder', 'Binder'], ['#/share', 'Share the key'], ['#/settings', 'Settings']];
+function renderApp() {
+  if (!S.vault) return boot();
+  const sealed = S.mode === 'sealed';
+  const route = location.hash || '#/';
+  const cur = route.startsWith('#/s/') ? '#/' : route;
+  shell(`<header class="top"><div class="wrap">
+    <a class="brand" href="${sealed ? '#/binder' : '#/'}"><i>⛨</i>Just In Case</a>
+    <nav aria-label="Main">${sealed ? '<a href="#/binder" aria-current="page">Binder</a>' : NAV.map(([h, t]) => `<a href="${h}" ${cur === h ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    <span id="savestate" aria-live="polite">${sealed ? 'Read-only' : 'Saved · encrypted'}</span>
+    <button class="btn sm" id="lock">Lock</button></div></header>
+    <main class="wrap" id="view"></main>`);
+  $('#lock').addEventListener('click', lock);
+  const v = $('#view');
+  if (sealed && route !== '#/binder') { location.hash = '#/binder'; return; }
+  if (route.startsWith('#/s/')) viewSection(v, route.slice(4));
+  else if (route === '#/binder') viewBinder(v);
+  else if (route === '#/share') viewShare(v);
+  else if (route === '#/settings') viewSettings(v);
+  else viewDashboard(v);
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', () => { if (S.vault) renderApp(); });
+
+// ---------------------------------------------------------------- dashboard
+function viewDashboard(v) {
+  const vault = S.vault, score = M.readiness(vault), C = 2 * Math.PI * 52;
+  const status = score < 25 ? 'Just getting started' : score < 60 ? 'Taking shape' : score < 90 ? 'Nearly there' : 'Ready';
+  const nx = M.nextStep(vault);
+  const stale = M.daysSince(vault.reviewed);
+  v.innerHTML = `<div class="pagehead"><h1>${vault.owner ? esc(vault.owner.split(' ')[0]) + ', here is' : 'Here is'} where things stand.</h1></div>
+    <div class="card dash">
+      <div class="ring" role="img" aria-label="Readiness ${score} percent"><svg width="132" height="132" viewBox="0 0 132 132"><circle class="bg" cx="66" cy="66" r="52"/><circle class="fg" cx="66" cy="66" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C * (1 - score / 100)}"/></svg><div class="n"><div>${score}<small>ready</small></div></div></div>
+      <div><h2 style="margin-bottom:.2em">${status}</h2>
+        ${nx ? `<p class="muted" style="margin:0">Best next step: <b>${nx.kind === 'section' ? esc(nx.section.title) : esc(nx.action.title)}</b>. ${nx.kind === 'section' ? esc(nx.section.blurb) : esc(nx.action.why)}</p>
+        <a class="btn primary next" href="${nx.kind === 'section' ? '#/s/' + nx.section.id : nx.action.go}">${nx.kind === 'section' ? 'Fill this in' : esc(nx.action.title)} →</a>`
+        : `<p class="muted" style="margin:0">Everything is covered. Review it once or twice a year, and tell your people it exists.</p>`}
+      </div></div>
+    ${stale > 180 ? `<p class="alert" style="margin-top:14px">Last reviewed ${stale} days ago. Things change: accounts open, people move. <button class="btn sm" id="reviewed">Mark as reviewed</button></p>` : ''}
+    <div class="sechead"><h2 style="margin:0">Sections</h2><span class="muted small">Last reviewed ${fmtDate(vault.reviewed)}</span></div>
+    <div class="grid">${M.SECTIONS.map((s) => {
+      const n = vault.sections[s.id].filter(M.filled).length, na = vault.na[s.id], done = M.sectionDone(vault, s);
+      return `<a class="tile ${done ? 'done' : ''}" href="#/s/${s.id}"><div class="ic" aria-hidden="true">${done ? '✓' : s.icon}</div><div><b>${esc(s.title)}</b><span>${na ? 'Not applicable' : n ? n + ' ' + s.noun + (n > 1 ? 's' : '') : 'Not started'}</span></div></a>`;
+    }).join('')}</div>
+    <div class="sechead"><h2 style="margin:0">Close the loop</h2></div>
+    <div class="grid">${M.ACTIONS.map((a) => `<a class="tile ${vault.flags[a.id] ? 'done' : ''}" href="${a.go}"><div class="ic" aria-hidden="true">${vault.flags[a.id] ? '✓' : a.id === 'sealed' ? '▣' : '⚿'}</div><div><b>${esc(a.title)}</b><span>${esc(a.why)}</span></div></a>`).join('')}</div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const c = $('.ring .fg'); if (c) c.style.strokeDashoffset = c.dataset.target; }));
+  $('#reviewed')?.addEventListener('click', () => { vault.reviewed = Date.now(); queueSave(); renderApp(); });
+}
+
+// ---------------------------------------------------------------- sections
+function fieldHTML(f, val, idp) {
+  const id = `${idp}-${f.k}`, cls = f.type === 'area' ? 'wide' : '';
+  if (f.type === 'area') return `<label class="f ${cls}"><span>${esc(f.label)}</span><textarea data-k="${f.k}" placeholder="${esc(f.ph)}">${esc(val)}</textarea></label>`;
+  if (f.type === 'secret') return `<label class="f"><span>${esc(f.label)}</span><div class="secret"><input type="password" data-k="${f.k}" value="${esc(val)}" autocomplete="off" spellcheck="false"><button type="button" class="btn sm" data-reveal aria-label="Show or hide">Show</button></div></label>`;
+  return `<label class="f"><span>${esc(f.label)}</span><input type="${f.type === 'tel' ? 'tel' : 'text'}" data-k="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph)}"></label>`;
+}
+function entryHTML(sec, e) {
+  return `<article class="card entry" data-id="${e.id}"><div class="eh"><input type="text" class="title" data-k="__title" value="${esc(e.title)}" placeholder="Name this ${esc(sec.noun)}" aria-label="Title"><button class="btn sm danger" data-del>Delete</button></div>
+    <div class="fields">${sec.fields.map((f) => fieldHTML(f, e.f[f.k] ?? '', e.id)).join('')}</div></article>`;
+}
+function viewSection(v, id) {
+  const sec = M.SECTIONS.find((s) => s.id === id); if (!sec) { location.hash = '#/'; return; }
+  const vault = S.vault, list = vault.sections[id];
+  const used = new Set(list.map((e) => e.title.toLowerCase()));
+  const idx = M.SECTIONS.indexOf(sec), nextSec = M.SECTIONS[idx + 1];
+  v.innerHTML = `<p class="small"><a href="#/">← Dashboard</a></p>
+    <div class="pagehead"><h1><span aria-hidden="true">${sec.icon}</span> ${esc(sec.title)}</h1><p>${esc(sec.blurb)}</p></div>
+    <label class="chk" style="margin-bottom:16px"><input type="checkbox" id="na" ${vault.na[id] ? 'checked' : ''}> <span>This does not apply to me</span></label>
+    <div id="secbody" ${vault.na[id] ? 'hidden' : ''}>
+      <div class="chips" aria-label="Quick add">${sec.quick.filter((q) => !used.has(q.toLowerCase())).map((q) => `<button class="chip" data-quick="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <div id="entries">${list.length ? list.map((e) => entryHTML(sec, e)).join('') : `<div class="empty">Nothing here yet. Tap a suggestion above, or add your own.</div>`}</div>
+      <div class="row"><button class="btn primary" id="add">+ Add ${esc(sec.noun)}</button>${nextSec ? `<a class="btn ghost" href="#/s/${nextSec.id}">Next: ${esc(nextSec.title)} →</a>` : '<a class="btn ghost" href="#/">Done →</a>'}</div>
+    </div>`;
+  const addEntry = (title = '') => { list.push(M.newEntry(title)); queueSave(); S.focusNew = true; renderApp(); };
+  $('#na').addEventListener('change', (e) => { vault.na[id] = e.target.checked; queueSave(); renderApp(); });
+  $('#add')?.addEventListener('click', () => addEntry());
+  $$('[data-quick]').forEach((b) => b.addEventListener('click', () => addEntry(b.dataset.quick)));
+  if (S.focusNew) { S.focusNew = false; const last = $$('.entry').pop(); const f = last && (last.querySelector('.title').value ? last.querySelector('[data-k]:not(.title)') : last.querySelector('.title')); if (f) { f.focus({ preventScroll: true }); last.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+  v.oninput = (ev) => {
+    const el = ev.target, art = el.closest('.entry'); if (!art || !el.dataset.k) return;
+    const e = list.find((x) => x.id === art.dataset.id); if (!e) return;
+    if (el.dataset.k === '__title') e.title = el.value; else e.f[el.dataset.k] = el.value;
+    queueSave();
+  };
+  v.onclick = (ev) => {
+    const rev = ev.target.closest('[data-reveal]');
+    if (rev) { const inp = rev.previousElementSibling; const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; rev.textContent = show ? 'Hide' : 'Show'; return; }
+    const del = ev.target.closest('[data-del]');
+    if (del) {
+      if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Really delete?'; setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Delete'; }, 3000); return; }
+      const i = list.findIndex((x) => x.id === del.closest('.entry').dataset.id); if (i > -1) list.splice(i, 1);
+      queueSave(); renderApp();
+    }
+  };
+}
+
+// ---------------------------------------------------------------- binder (print view)
+function binderHTML({ secrets }) {
+  const vault = S.vault, owner = vault.owner || 'me';
+  const people = vault.sections.people.filter(M.filled);
+  const health = vault.sections.health.filter(M.filled);
+  const dl = (sec, e) => {
+    const rows = sec.fields.map((f) => {
+      const val = (e.f[f.k] || '').trim(); if (!val) return '';
+      const shown = f.type === 'secret' && !secrets ? '<span class="hid">hidden in this printout</span>' : esc(val);
+      return `<dt>${esc(f.label)}</dt><dd>${shown}</dd>`;
+    }).join('');
+    return rows ? `<dl>${rows}</dl>` : '';
+  };
+  const sections = M.SECTIONS.map((sec) => {
+    const es = vault.sections[sec.id].filter(M.filled);
+    if (!es.length && !vault.na[sec.id]) return '';
+    return `<section class="pg" id="b-${sec.id}"><h2>${esc(sec.title)}</h2>${vault.na[sec.id] && !es.length ? '<p><i>Marked not applicable.</i></p>' : es.map((e) => `<div class="ent"><h3>${esc(e.title || 'Untitled')}</h3>${dl(sec, e)}</div>`).join('')}</section>`;
+  }).join('');
+  const contact = (e) => `<tr><td><b>${esc(e.title)}</b>${e.f.relation ? ` <span style="color:#666">(${esc(e.f.relation)})</span>` : ''}</td><td style="text-align:right">${esc(e.f.phone || '')}</td></tr>`;
+  return `<div class="paper">
+    <section class="pg cover"><p style="letter-spacing:.2em;text-transform:uppercase;font-size:.8rem;color:#666">Read this first</p>
+      <h1>If you are reading this,<br>I want to make things easier.</h1>
+      <p style="font-size:1.15rem;max-width:34em;margin:20px auto">This binder belongs to <b>${esc(owner)}</b>. It was last updated on ${fmtDate(vault.updated)}. It lists who to call, where things are, and what I would want. Take a breath. Go through it one page at a time. You do not have to do everything today.</p>
+      <div class="box" style="text-align:left">
+        <h3>Who to call first</h3>
+        ${people.length ? `<table>${people.slice(0, 4).map(contact).join('')}</table>` : '<p><i>No contacts added.</i></p>'}
+      </div>
+      ${health.length ? `<div class="box" style="text-align:left"><h3>Medical snapshot</h3>${health.slice(0, 4).map((e) => `<p style="margin:0 0 6px"><b>${esc(e.title)}</b>${e.f.notes ? ': ' + esc(e.f.notes.slice(0, 160)) : ''}</p>`).join('')}</div>` : ''}
+    </section>
+    <section class="pg"><h2>Contents</h2><ol class="toc">${M.SECTIONS.filter((s) => vault.sections[s.id].some(M.filled) || vault.na[s.id]).map((s) => `<li><a href="#b-${s.id}">${esc(s.title)}</a></li>`).join('')}</ol>
+      ${vault.binderAt ? `<div class="box"><h3>Where the digital copy lives</h3><p style="margin:0">${esc(vault.binderAt)}</p></div>` : ''}
+      <p><i>The digital copy is encrypted. If you were given key shares, gather the required number of trusted people and enter their shares together.</i></p></section>
+    ${sections}
+    <p class="foot">Made with Just In Case · ${fmtDate(Date.now())}. Keep this document somewhere safe.</p></div>`;
+}
+function walletHTML() {
+  const vault = S.vault, p = vault.sections.people.filter(M.filled).slice(0, 2), h = vault.sections.health.filter(M.filled);
+  return `<div class="paper"><section class="pg"><h2>Wallet card</h2><p class="small">Cut along the border and fold or laminate.</p>
+    <div class="wallet"><b>IN CASE OF EMERGENCY</b><br>${esc(vault.owner || '')}<br>${p.map((e) => `${esc(e.title)} ${esc(e.f.phone || '')}`).join('<br>')}<br>${vault.binderAt ? `<b>Binder:</b> ${esc(vault.binderAt)}<br>` : ''}${h[0] ? `<b>Medical:</b> ${esc(h[0].title)}` : ''}</div></section></div>`;
+}
+function printHTML(html) {
+  const root = $('#print-root'); root.innerHTML = html;
+  const done = () => { root.innerHTML = ''; removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done); setTimeout(() => print(), 50);
+}
+function viewBinder(v) {
+  const sealed = S.mode === 'sealed', vault = S.vault;
+  v.innerHTML = `<div class="pagehead"><h1>${sealed ? 'Their binder' : 'Your binder'}</h1><p>${sealed ? 'Read-only. Print it, or copy it into this browser to keep working with it.' : 'This is what your people will read. Print it, save it as a PDF, or seal it into a single file.'}</p></div>
+    <div class="card row" style="margin-bottom:22px;justify-content:space-between">
+      <div class="row"><button class="btn primary" id="print">Print / Save as PDF</button>${sealed ? '' : '<button class="btn" id="wallet">Wallet card</button>'}<button class="btn" id="import-copy" ${sealed ? '' : 'hidden'}>Copy into this browser</button></div>
+      <label class="chk small"><input type="checkbox" id="sec" ${S.includeSecrets ? 'checked' : ''}> <span>Include secret fields (passwords, IDs)</span></label></div>
+    ${sealed ? '' : `<label class="f" style="max-width:520px"><span>Where does the digital copy live? (printed in the binder and on the wallet card)</span><input type="text" id="at" value="${esc(vault.binderAt || '')}" placeholder="e.g. Sealed file on the blue USB stick in the fireproof box"></label>`}
+    ${binderHTML({ secrets: S.includeSecrets })}`;
+  $('#print').onclick = () => { printHTML(binderHTML({ secrets: S.includeSecrets })); if (!sealed) { vault.flags.printed = Date.now(); queueSave(); } };
+  $('#wallet')?.addEventListener('click', () => printHTML(walletHTML()));
+  $('#sec').onchange = (e) => { S.includeSecrets = e.target.checked; viewBinder(v); };
+  $('#at')?.addEventListener('input', (e) => { vault.binderAt = e.target.value; queueSave(); });
+  $('#at')?.addEventListener('change', () => viewBinder(v));
+  $('#import-copy')?.addEventListener('click', async () => {
+    if (store.get() && !confirm('This replaces the binder already saved in this browser. Continue?')) return;
+    store.set(S.env); S.mode = 'local'; toast('Copied into this browser'); renderApp();
+  });
+}
+
+// ---------------------------------------------------------------- share the key
+function viewShare(v) {
+  const vault = S.vault; let n = 3, k = 2;
+  v.innerHTML = `<div class="pagehead"><h1>Share the key</h1><p>If the passphrase lives only in your head, the binder dies with you. If one person holds it, you have to trust them completely. Instead, split it: any <b>k</b> of <b>n</b> trusted people together can open the binder. Fewer than k learn nothing at all.</p></div>
+    <div class="split"><div class="card stack">
+      <h3>1. Choose the split</h3>
+      <div class="row"><label class="f" style="margin:0"><span>People (n)</span><input type="number" id="n" min="2" max="9" value="${n}" style="width:90px"></label>
+      <label class="f" style="margin:0"><span>Needed to open (k)</span><input type="number" id="k" min="2" max="9" value="${k}" style="width:90px"></label></div>
+      <p class="small muted" id="explain"></p>
+      <h3>2. Confirm your passphrase</h3>
+      <label class="f" style="margin:0"><span>Passphrase (also proves you still remember it)</span><input type="password" id="pp" autocomplete="off"></label>
+      <p class="alert" id="err" hidden></p>
+      <button class="btn primary" id="make">Create key shares</button>
+    </div>
+    <div class="card stack"><h3>How this works</h3>
+      <p class="small">Your passphrase is turned into ${'<b>n</b>'} short codes using Shamir's Secret Sharing over GF(256), the same math used to guard cryptographic root keys. Each code alone is statistically indistinguishable from random noise.</p>
+      <p class="small">Nothing is stored. The codes exist only on this screen. Print them, hand each to a different person, and test recovery below.</p>
+      <p class="small muted">Good holders: a spouse, a sibling, your attorney, a friend in another city. Avoid keeping k shares in one house.</p></div></div>
+    <div id="shares"></div>
+    <div class="card stack" style="margin-top:22px"><h3>Test recovery</h3>
+      <p class="small muted">Paste shares (one per line) to prove they open your binder. Do this once after handing them out.</p>
+      <textarea id="test" class="mono" placeholder="JIC1-2-…"></textarea>
+      <div class="row"><button class="btn" id="dotest">Test these shares</button><span id="testres" role="status"></span></div></div>`;
+  const upd = () => {
+    n = Math.max(2, Math.min(9, +$('#n').value || 2)); k = Math.max(2, Math.min(n, +$('#k').value || 2));
+    $('#explain').textContent = `Any ${k} of your ${n} people together can open the binder. Up to ${n - k} can lose their share and it still works. ${k - 1} or fewer cannot open it.`;
+  };
+  $('#n').oninput = $('#k').oninput = upd; upd();
+  $('#make').onclick = async () => {
+    const err = $('#err'); err.hidden = true; upd();
+    const btn = $('#make'); btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      const env = await X.seal(S.session, vault, vault.label || '');
+      await X.open(env, $('#pp').value); // verifies the passphrase is really the vault's
+      S.lastShares = { list: X.splitSecret($('#pp').value, n, k), n, k };
+      $('#pp').value = ''; vault.flags.split = Date.now(); queueSave(); paintShares();
+    } catch { err.textContent = 'That is not the passphrase for this binder.'; err.hidden = false; }
+    btn.disabled = false; btn.textContent = 'Create key shares';
+  };
+  const paintShares = () => {
+    const { list, n, k } = S.lastShares || {}; const box = $('#shares'); if (!list) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="sechead"><h2 style="margin:0">Your ${n} shares (any ${k} open it)</h2><div class="row"><button class="btn primary" id="pr">Print cards</button><button class="btn" id="cp">Copy all</button></div></div>
+      <p class="note small"><b>Shown once.</b> They are not stored anywhere. Print or copy them now. Write each holder's name on their card.</p>
+      <div class="share">${list.map((s, i) => shareCard(s, i, n, k)).join('')}</div>`;
+    $('#pr').onclick = () => printHTML(`<div class="paper">${list.map((s, i) => `<section class="pg">${shareCard(s, i, n, k, true)}</section>`).join('')}</div>`);
+    $('#cp').onclick = () => copy(list.join('\n'), 'All shares copied');
+  };
+  const shareCard = (s, i, n, k, print) => `<div class="sc"><h4>Key share ${i + 1} of ${n}</h4>
+    <div class="small" style="margin-top:2px">Holder: ${print ? '______________________' : '<input type="text" placeholder="Name" style="width:60%;padding:4px 8px;font-size:.85rem" aria-label="Holder name">'}</div>
+    <div class="code">${esc(s)}</div>
+    <p class="small" style="margin:0">Keep this private. It is one piece of the key to ${esc(S.vault.owner || 'a')} Just In Case binder. On its own it opens nothing; together with ${k - 1} other share${k > 2 ? 's' : ''} it does. If you are contacted about it, keep it safe until you are told to bring it.</p></div>`;
+  paintShares();
+  $('#dotest').onclick = async () => {
+    const res = $('#testres'); res.textContent = 'Testing…';
+    try {
+      const pass = X.combineShares($('#test').value.split(/\n+/).map((s) => s.trim()).filter(Boolean));
+      await X.open(await X.seal(S.session, S.vault), pass);
+      res.innerHTML = '<span class="pill">✓ These shares open your binder</span>';
+    } catch (ex) {
+      res.innerHTML = `<span class="pill warm">${{ NEED_MORE: `Need ${ex.need} shares, got ${ex.have}`, BAD_SHARE: 'A share has a typo', DUPLICATE: 'Duplicate share', MISMATCH: 'Shares from different sets', BAD_PASSPHRASE: 'These do not open the binder' }[ex.message] || 'Failed'}</span>`;
+    }
+  };
+}
+
+// ---------------------------------------------------------------- settings
+function viewSettings(v) {
+  const vault = S.vault; vault.prefs ||= {};
+  v.innerHTML = `<div class="pagehead"><h1>Settings</h1></div><div class="stack">
+    <div class="card stack"><h3>Identity</h3>
+      <label class="f"><span>Your name</span><input type="text" id="owner" value="${esc(vault.owner)}"></label>
+      <label class="f"><span>Label shown on the lock screen (public, optional)</span><input type="text" id="label" value="${esc(vault.label || '')}" placeholder="e.g. The Rivera family binder"></label></div>
+    <div class="card stack"><h3>Back up &amp; seal</h3>
+      <p class="small muted">Both files stay encrypted with your passphrase. The <b>sealed copy</b> is a complete app plus your data in one .html file: put it on a USB stick, in a safe deposit box, or email it to your lawyer. It opens offline, in any modern browser, without an account.</p>
+      <div class="row"><button class="btn primary" id="seal">Download sealed copy (.html)</button><button class="btn" id="backup">Download encrypted backup (.json)</button><button class="btn" id="imp">Import a file…</button></div></div>
+    <div class="card stack"><h3>Security</h3>
+      <div class="split"><label class="f"><span>Auto-lock after</span><select id="auto">${[[2, '2 minutes'], [10, '10 minutes'], [30, '30 minutes'], [0, 'Never']].map(([m, t]) => `<option value="${m}" ${(vault.prefs.autolock ?? 10) === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <details><summary><b>Change passphrase</b></summary><div class="stack" style="margin-top:12px">
+        <label class="f"><span>Current passphrase</span><input type="password" id="cp-old" autocomplete="off"></label>
+        <label class="f"><span>New passphrase</span><input type="password" id="cp-new" autocomplete="off"></label>
+        <p class="small muted" id="cp-help">Existing key shares stop working after a change, and you must make new ones.</p>
+        <p class="alert" id="cp-err" hidden></p><button class="btn" id="cp-go">Change passphrase</button>
+        <button class="btn sm" id="cp-gen">Suggest a strong one</button></div></details></div>
+    <div class="card stack"><h3>How it is protected</h3><ul class="small muted" style="margin:0;padding-left:1.2em">
+      <li>AES-256-GCM encryption; the key comes from your passphrase via PBKDF2-SHA-256, ${X.ITER_DEFAULT.toLocaleString()} iterations. Every save uses a fresh random IV.</li>
+      <li>The page has a Content-Security-Policy that forbids all network requests. It cannot phone home, even if it wanted to.</li>
+      <li>No accounts, no analytics, no servers. Clearing this browser's site data deletes the local copy, so keep a sealed copy or backup elsewhere.</li>
+      <li>A passphrase cannot be reset. That is the point, and why the key-sharing feature exists.</li>
+      <li>Field-level “secret” inputs are masked on screen but are not treated differently in storage: the whole binder is encrypted.</li></ul></div>
+    <div class="card stack"><h3 style="color:var(--warm)">Erase everything</h3><p class="small muted">Deletes the binder from this browser. Sealed copies and backups you saved are unaffected.</p>
+      <div class="row"><input type="text" id="erase-in" placeholder="Type ERASE" style="max-width:180px"><button class="btn danger" id="erase" disabled>Erase</button></div></div></div>`;
+  $('#owner').oninput = (e) => { vault.owner = e.target.value; queueSave(); };
+  $('#label').oninput = (e) => { vault.label = e.target.value; queueSave(); };
+  $('#auto').onchange = (e) => { vault.prefs.autolock = +e.target.value; queueSave(); touchIdle(); };
+  $('#seal').onclick = async () => {
+    await saveNow();
+    const env = await X.seal(S.session, vault, vault.label || '');
+    const i = PRISTINE.indexOf(SEAL_OPEN), j = PRISTINE.indexOf(SEAL_CLOSE, i);
+    const html = PRISTINE.slice(0, i + SEAL_OPEN.length) + JSON.stringify(env) + PRISTINE.slice(j);
+    download(`justincase-sealed-${new Date().toISOString().slice(0, 10)}.html`, html, 'text/html');
+    vault.flags.sealed = Date.now(); queueSave(); toast('Sealed copy downloaded');
+  };
+  $('#backup').onclick = async () => { await saveNow(); download(`justincase-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(S.env, null, 1), 'application/json'); toast('Encrypted backup downloaded'); };
+  $('#imp').onclick = () => { if (confirm('Importing replaces the binder in this browser (after you unlock the file). Continue?')) { lock().then(openImportDialog); } };
+  $('#cp-gen').onclick = () => { $('#cp-new').type = 'text'; $('#cp-new').value = X.generatePassphrase(5); };
+  $('#cp-go').onclick = async () => {
+    const err = $('#cp-err'); err.hidden = true;
+    try {
+      await X.open(await X.seal(S.session, vault), $('#cp-old').value);
+      const np = $('#cp-new').value; if (X.estimateBits(np) < 40) throw new Error('WEAK');
+      S.session = await X.newSession(np); vault.flags.split = 0; await saveNow(); toast('Passphrase changed');
+      $('#cp-old').value = $('#cp-new').value = '';
+    } catch (ex) { err.textContent = ex.message === 'WEAK' ? 'The new passphrase is too weak. Try the suggestion.' : 'Current passphrase is wrong.'; err.hidden = false; }
+  };
+  $('#erase-in').oninput = (e) => { $('#erase').disabled = e.target.value !== 'ERASE'; };
+  $('#erase').onclick = () => { store.del(); S.vault = null; S.session = null; clearTimeout(saveTimer); location.hash = ''; boot(); toast('Erased'); };
+}
+
+// ---------------------------------------------------------------- go
+window.__JIC = { S, X, M }; // handy for debugging in devtools; holds nothing beyond what the page already has
+boot();
+})();
+
+</script>
+</body>
+</html>

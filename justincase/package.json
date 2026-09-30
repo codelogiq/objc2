@@ -1,0 +1,12 @@
+{
+  "name": "justincase",
+  "version": "1.0.0",
+  "description": "A private, offline, encrypted 'if something happens to me' binder. One HTML file, zero dependencies.",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/core.test.mjs && node build.mjs && node test/e2e.mjs",
+    "demo": "node build.mjs && node demo/record.mjs"
+  },
+  "license": "MIT"
+}
